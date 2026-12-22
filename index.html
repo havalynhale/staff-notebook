@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Staff notebook</title>
+<meta name="description" content="Write music on a grand staff with an iPad and Pencil.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Staff">
+<meta name="theme-color" content="#f4c430">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Old Standard TT";font-weight:400;src:url(lib/title-400.woff2)}@font-face{font-family:"Old Standard TT";font-weight:700;src:url(lib/title-700.woff2)}@font-face{font-family:"Libre Franklin";font-weight:100 900;src:url(lib/ui.woff2)}
+:root{color-scheme:light dark;--bar:light-dark(#f4c430,#2b2617);--ink:light-dark(#17140c,#f6ecd0);--desk:light-dark(#e5ded0,#15130d);--on:light-dark(#17140c,#f4c430);--onink:light-dark(#fff,#17140c);--line:light-dark(#17140c33,#f6ecd02e);--panel:light-dark(#fffdf7,#221e13);--sel:#c8102e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--desk);color:var(--ink);font:16px/1.45 "Libre Franklin",system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;min-width:44px;padding:0 12px;border:0;border-radius:8px;background:none;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;white-space:nowrap}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sel);outline-offset:1px}
+button:disabled{opacity:.35;cursor:default}
+button[aria-pressed=true]{background:var(--on);color:var(--onink)}
+@media(hover:hover){button:not([aria-pressed=true]):not(:disabled):hover{background:var(--line)}}
+header{background:var(--bar);padding:6px 12px 8px;flex:none;border-bottom:1px solid var(--line)}
+.top,.row{display:flex;align-items:center;gap:4px}
+.row{overflow-x:auto;scrollbar-width:none}
+#name{font:700 22px/1.1 "Old Standard TT",Georgia,serif;overflow:hidden;text-overflow:ellipsis;text-align:left;flex:0 1 auto;padding:0 8px}
+#status{font-size:13px;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:4px}
+.row button{flex:none}
+.row i{flex:none;width:1px;height:28px;background:var(--line);margin:0 6px}
+.row svg{display:block;height:34px;width:22px;margin:auto}
+.acc{font-size:24px;line-height:1}
+main{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:16px 12px 40vh;touch-action:pan-x pan-y}
+#paper{background:#fff;color:#17140c;max-width:1500px;margin:auto;padding:24px 0;box-shadow:0 2px 10px #0003;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;min-height:60vh}
+#paper h1{font:700 32px/1.1 "Old Standard TT",Georgia,serif;text-align:center;margin:0 20px;overflow-wrap:anywhere}
+#comp{text-align:right;margin:6px 28px 0;font:400 17px "Old Standard TT",Georgia,serif;min-height:1.4em}
+.sys{position:relative}.sys svg{display:block;overflow:visible;pointer-events:none}
+.mark{position:absolute;pointer-events:none;border-radius:5px}
+.pick{border:2px solid var(--sel);background:#c8102e22}
+.flash{background:#f4c43066;animation:f 1.4s forwards}@keyframes f{to{opacity:0}}
+#ink{position:fixed;inset:0;pointer-events:none;z-index:3}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#17140c;color:#fff;padding:12px 18px;border-radius:10px;max-width:min(92vw,520px);z-index:9;box-shadow:0 4px 18px #0005}
+#toast:empty,[hidden]{display:none!important}
+dialog{border:0;border-radius:14px;background:var(--panel);color:var(--ink);padding:22px;width:min(94vw,460px);max-height:88vh;overflow:auto;box-shadow:0 12px 50px #0007}
+dialog::backdrop{background:#0007}
+dialog h2{font:700 25px/1.1 "Old Standard TT",Georgia,serif;margin:0 0 14px}
+label{display:block;margin-bottom:12px;font-weight:500}
+input,select{display:block;width:100%;height:46px;font-size:16px;font-weight:400;padding:0 10px;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:light-dark(#fff,#17140c)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.end{display:flex;justify-content:flex-end;gap:8px;margin-top:8px;flex-wrap:wrap}
+.main{background:var(--on);color:var(--onink)!important;font-weight:600}.main:hover{background:var(--on)!important}
+.item{display:flex;border-bottom:1px solid var(--line)}.item button:first-child{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis}
+.list button{display:block;width:100%;text-align:left}
+dialog p,dialog li{margin:0 0 10px}dialog ul{padding-left:20px;margin:0}
+@media(prefers-reduced-motion:reduce){.flash{animation-timing-function:step-end}}
+@media(max-width:600px){#name{font-size:18px}header{padding-inline:6px}header button{padding:0 9px}.top{flex-wrap:wrap}#name{flex:1 1 60%}#status{order:9;flex:1 1 100%}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <button id="name" title="Title, key, time and tempo">Untitled</button>
+    <span id="status" role="status">Loading your scores…</span>
+    <button id="undo" aria-label="Undo" disabled>Undo</button>
+    <button id="redo" aria-label="Redo" disabled>Redo</button>
+    <button id="bScores">Scores</button>
+    <button id="bExport">Export</button>
+    <button id="bMore">More</button>
+  </div>
+  <div class="row" id="tools" role="toolbar" aria-label="Notes"></div>
+</header>
+<main id="scroll"><div id="paper"><h1 id="pt"></h1><div id="comp"></div><div id="systems"></div></div></main>
+<canvas id="ink"></canvas>
+<div id="toast" role="alert"></div>
+
+<dialog id="dSet"><h2>Score settings</h2>
+  <label>Title<input id="fTitle" maxlength="120" autocomplete="off"></label>
+  <label>Composer<input id="fComp" maxlength="120" autocomplete="off"></label>
+  <label>Key signature<select id="fKey"></select></label>
+  <div class="two"><label>Time signature<select id="fTime"></select></label>
+  <label>Tempo (quarter notes per minute)<input id="fTempo" type="number" min="20" max="300" inputmode="numeric"></label></div>
+  <div class="end"><button data-close>Cancel</button><button class="main" id="saveSet">Save</button></div></dialog>
+<dialog id="dScores"><h2>Your scores</h2><div id="list"></div>
+  <div class="end"><button id="bBackup">Back up</button><button id="bRestore">Restore</button><input id="fRestore" type="file" accept=".json,application/json" hidden></div>
+  <div class="end"><button data-close>Close</button><button class="main" id="newScore">New score</button></div></dialog>
+<dialog id="dExport"><h2>Export</h2><div class="list">
+  <button id="xPdf"><b>PDF</b><br>To print or hand in</button>
+  <button id="xXml"><b>MusicXML</b><br>For Sibelius or MuseScore</button></div>
+  <div class="end"><button data-close>Close</button></div></dialog>
+<dialog id="dMore"><h2>More</h2><div class="list">
+  <button id="mIn">Insert a measure</button><button id="mDel">Delete measure</button><button id="mAdd">Add 4 measures at the end</button>
+  <button id="mFinger"></button><button id="mFollow"></button><button id="mLink">Link another device</button><button id="mHelp">How to write notes</button></div>
+  <div class="end"><button data-close>Close</button></div></dialog>
+<dialog id="dLink"><h2>Link another device</h2>
+  <p id="lNote" role="status"></p>
+  <div id="lOn"><p>Code: <b id="lCode" style="font-size:24px;letter-spacing:.06em"></b></p><p>On the other device, open More, then Link another device, and enter this code. Keep both devices open while you write.</p></div>
+  <div id="lOff"><p>See your changes live on both devices, and share all your scores between them.</p><button class="main" id="lHost">Show a code</button>
+  <label style="margin-top:18px">Or enter the code from the other device<input id="lIn" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="14"></label><button id="lJoin">Link</button></div>
+  <div class="end"><button id="lStop">Unlink</button><button data-close>Close</button></div></dialog>
+<dialog id="dHelp"><h2>How to write notes</h2><ul>
+  <li><b>Tap a line or space</b> to place the note value chosen in the toolbar.</li>
+  <li><b>Or draw the note.</b> An open oval is a whole note. An open oval with a stem is a half, a filled one with a stem is a quarter. Add one flag for an eighth, two for a sixteenth.</li>
+  <li><b>Notes go in order, left to right.</b> To leave a gap, choose Rest and tap. Grey rests only show time you haven't filled yet.</li>
+  <li><b>Chords:</b> write directly above or below an existing note.</li>
+  <li><b>Change a note:</b> tap it, then use the toolbar, or drag it up or down.</li>
+  <li><b>Erase:</b> scribble side to side over notes, or use Erase.</li>
+  <li><b>Scroll with a finger.</b> Barlines, beams and stem directions are done for you.</li></ul>
+  <div class="end"><button class="main" data-close>Got it</button></div></dialog>
+
+<script src="lib/vexflow.js"></script>
+<script src="lib/peerjs.js"></script>
+<script src="store.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id), LS={get(k,d){try{return JSON.parse(localStorage.getItem('staff.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('staff.'+k,JSON.stringify(v))}catch{}}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const STEPS='CDEFGAB', DUR={1:'w',2:'h',4:'q',8:'8',16:'16',32:'32'}, TYPE={1:'whole',2:'half',4:'quarter',8:'eighth',16:'16th',32:'32nd'};
+const NAMES={1:'whole note',2:'half note',4:'quarter note',8:'eighth note',16:'sixteenth note',32:'thirty-second note'};
+const KEYS=['Cb','Gb','Db','Ab','Eb','Bb','F','C','G','D','A','E','B','F#','C#'], MINOR=['Ab','Eb','Bb','F','C','G','D','A','E','B','F#','C#','G#','D#','A#'];
+const TIMES=['4/4','3/4','2/4','2/2','5/4','6/4','3/8','6/8','9/8','12/8'];
+const BOT={t:30,b:18}; // diatonic number of each staff's bottom line (E4, G2)
+const pretty=s=>s.replace('#','♯').replace('b','♭');
+
+/* ---------- score model ----------
+   An event is {d:1..32, o:dotted, t:triplet group id, tie, n:[{p:octave*7+step, a:alteration}]}; empty n is a rest. 48 ticks = a quarter. */
+const ticks=e=>192/e.d*(e.o?1.5:1)*(e.t?2/3:1), sum=l=>l.reduce((a,e)=>a+ticks(e),0);
+const cap=time=>{const [n,d]=time.split('/');return n*192/d};
+const VALS=[[192,1],[144,2,1],[96,2],[72,4,1],[48,4],[36,8,1],[24,8],[18,16,1],[12,16],[6,32]];
+const ev=(d,o,n)=>({d,...(o?{o:1}:{}),n});
+function split(len,mk){const r=[];for(const [v,d,o] of VALS)while(len>=v){r.push(mk(d,o));len-=v}return r}
+const rests=len=>split(len,(d,o)=>ev(d,o,[]));
+function filler(pos,end){const r=[];while(pos<end-1){const v=VALS.find(([v,,o])=>!o&&v<=end-pos&&pos%v===0)||VALS[9];r.push(ev(v[1],0,[]));pos+=v[0]}return r}
+function clean(x){const f=l=>(Array.isArray(l)?l:[]).filter(e=>e&&DUR[e.d]).slice(0,96).map(e=>({d:+e.d,...(e.o?{o:1}:{}),...(e.t?{t:String(e.t)}:{}),...(e.tie?{tie:1}:{}),n:(Array.isArray(e.n)?e.n:[]).filter(n=>Number.isInteger(n?.p)&&n.p>=0&&n.p<70).map(n=>({p:n.p,a:Math.max(-2,Math.min(2,n.a|0))})).sort((a,b)=>a.p-b.p)}));return{t:f(x?.t),b:f(x?.b)}}
+const cleanMeta=x=>({title:String(x.title??'Untitled').slice(0,120),comp:String(x.comp??'').slice(0,120),key:Math.max(-7,Math.min(7,x.key|0)),time:TIMES.includes(x.time)?x.time:'4/4',tempo:Math.max(20,Math.min(300,+x.tempo||96)),order:(Array.isArray(x.order)?x.order:[]).map(String),updated:+x.updated||0});
+const fresh=()=>({title:'Untitled',comp:'',key:0,time:'4/4',tempo:96,order:Array.from({length:8},uid),updated:Date.now()});
+const keyAlter=(key,step)=>key>0?+('FCGDAEB'.slice(0,key).includes(STEPS[step])):key<0?-('BEADGCF'.slice(0,-key).includes(STEPS[step])):0;
+const alterAt=(list,i,p,key)=>{let a=keyAlter(key,p%7);for(let j=0;j<i;j++)for(const n of list[j]?.n||[])if(n.p===p)a=n.a;return a};
+
+let id=null, meta=fresh(), M={}, scores={}, undo=[], redo=[], sel=null, at=0, lastLocal=0;
+const EMPTY={t:[],b:[]}, get=m=>M[m]||EMPTY;
+const tool={d:4,o:0,rest:false,acc:null,erase:false};
+let zoom=LS.get('zoom',1.5), penSeen=LS.get('pen',false), finger=LS.get('finger',false), follow=LS.get('follow',true);
+
+let tt;function toast(s){$('toast').textContent=s;clearTimeout(tt);tt=setTimeout(()=>$('toast').textContent='',4200)}
+
+/* every change goes through commit: {meta?, m:{measureId:doc}} */
+function snap(ch){const b={m:{}};if(ch.meta)b.meta=meta;for(const k in ch.m)b.m[k]=get(k);return b}
+function apply(ch){
+  if(ch.meta)meta={...ch.meta};
+  for(const k in ch.m){M[k]=ch.m[k];save(`scores/${id}/measures/${k}`,ch.m[k])}
+  if(ch.meta||!scores[id]||Date.now()-meta.updated>30000){meta={...meta,updated:Date.now()};scores[id]=meta;save('scores/'+id,meta)}
+  lastLocal=Date.now();
+}
+function commit(ch){
+  ch.m??={};
+  const lastId=meta.order.at(-1);
+  if(ch.m[lastId]&&(ch.m[lastId].t.length||ch.m[lastId].b.length))ch.meta={...(ch.meta||meta),order:[...(ch.meta||meta).order,uid(),uid(),uid(),uid()]};
+  undo.push({b:snap(ch),a:ch});if(undo.length>200)undo.shift();redo=[];apply(ch);draw();
+}
+function step(from,to,k){const u=from.pop();if(!u)return;to.push(u);sel=null;apply(u[k]);draw()}
+const setStaff=(m,s,l)=>commit({m:{[m]:{...get(m),[s]:l}}});
+
+/* put event e at index i; `old` true replaces what is there. Returns null when it does not fit. */
+function put(list,i,e,old,room){
+  const out=list.slice(), was=old?ticks(out[i]):0;out.splice(i,old?1:0,e);
+  let need=old?ticks(e)-was:sum(out)-room;
+  if(old&&need<0&&i<out.length-1)out.splice(i+1,0,...rests(-need));
+  while(need>0&&out[i+1]&&!out[i+1].n.length&&!out[i+1].t){const r=ticks(out[i+1]);out.splice(i+1,1,...(r>need?rests(r-need):[]));need-=r}
+  return sum(out)>room?null:out;
+}
+function place(m,s,i,hit,p,d,o){
+  const list=get(m)[s], room=cap(meta.time), cur=hit?list[i]:null;
+  const a=tool.acc??alterAt(list,i,p,meta.key), note={p,a};
+  const n=tool.rest&&!d?[]:[note], dd=d||tool.d, oo=d?o:(tool.o&&dd<32?1:0);
+  tool.acc=null;sel=null;
+  let at2=i, l;
+  if(cur&&(cur.n.length||cur.t)&&n.length){
+    const e={...cur,n:cur.n.filter(x=>x.p!==p).concat(note).sort((x,y)=>x.p-y.p)};
+    if(!cur.t&&d&&cur.n.some(x=>x.p===p)){e.d=d;if(o)e.o=1;else delete e.o;l=put(list,i,e,true,room)}else{l=list.slice();l[i]=e}
+  }else if(cur){
+    const e=cur.t?{...cur,n}:ev(dd,oo,n);l=cur.t?list.map((x,j)=>j===i?e:x):put(list,i,e,true,room);
+  }else{
+    const e=ev(dd,oo,n);l=put(list,i,e,false,room);
+    const free=room-sum(list), nx=meta.order[meta.order.indexOf(m)+1];
+    if(!l&&i===list.length&&free>=6&&nx&&!get(nx)[s].length&&n.length&&ticks(e)-free<=room){
+      const mk=(d,o)=>({...ev(d,o,n),tie:1}), A=split(free,mk), B=split(ticks(e)-free,mk);delete B.at(-1).tie;
+      commit({m:{[m]:{...get(m),[s]:[...list,...A]},[nx]:{...get(nx),[s]:B}}});at=meta.order.indexOf(nx);return null;
+    }
+  }
+  if(!l){toast(sum(list)>=room?'This measure is full. Write in the next one.':'That note is too long for the space left in this measure.');draw();return null}
+  setStaff(m,s,l);at=meta.order.indexOf(m);
+  return{m,s,i:at2,p};
+}
+function trimEnd(l){l=l.slice();while(l.length&&!l.at(-1).n.length&&!l.at(-1).t)l.pop();return l}
+function removeNotes(hits){ // [{m,s,i,p?}]
+  const ch={};
+  for(const h of hits.sort((a,b)=>b.i-a.i)){
+    const doc=ch[h.m]||=structuredClone(get(h.m)), l=doc[h.s], e=l[h.i];if(!e)continue;
+    if(!e.n.length){if(!e.t)l.splice(h.i,1)}
+    else{e.n=h.p==null?[]:e.n.filter(x=>x.p!==h.p);if(!e.n.length)delete e.tie}
+  }
+  for(const k in ch)for(const s of'tb'){let l=ch[k][s];if(l.length&&l.every(e=>!e.n.length)&&hits.some(h=>h.m===k&&h.s===s))l=[];ch[k][s]=hits.some(h=>h.m===k&&h.s===s)?trimEnd(l):l}
+  sel=null;if(Object.keys(ch).length)commit({m:ch});
+}
+/* change of time signature: pour all music into new measures, tying notes that now cross a barline */
+function rebar(time){
+  const room=cap(meta.time), size=cap(time), all={};
+  for(const s of'tb'){
+    const flat=[];for(const m of meta.order){const l=get(m)[s];flat.push(...l,...rests(room-sum(l)))}
+    while(flat.length&&!flat.at(-1).n.length&&!flat.at(-1).t)flat.pop();
+    const bars=[[]];let left=size;const next=()=>{bars.push([]);left=size};
+    for(let i=0;i<flat.length;i++){
+      const e=flat[i];if(!left)next();
+      if(e.t){const g=flat.slice(i,i+3), w=Math.round(sum(g));if(w>left)return null;bars.at(-1).push(...g);left-=w;i+=2;continue}
+      let len=ticks(e);if(len<=left){bars.at(-1).push(e);left-=len;continue}
+      while(len>0){if(!left)next();const w=Math.min(len,left);len-=w;left-=w;const mk=(d,o)=>({...ev(d,o,e.n),...(e.n.length?{tie:1}:{})}), parts=split(w,mk);if(!len){delete parts.at(-1).tie;if(e.tie)parts.at(-1).tie=1}bars.at(-1).push(...parts)}
+    }
+    all[s]=bars;
+  }
+  const n=Math.max(all.t.length,all.b.length), order=meta.order.slice(), m={};
+  while(order.length<=n)order.push(uid());
+  order.forEach((k,i)=>{const doc={t:trimEnd(all.t[i]||[]),b:trimEnd(all.b[i]||[])};if(M[k]||doc.t.length||doc.b.length)m[k]=doc});
+  return{order,m};
+}
+
+/* ---------- engraving ---------- */
+const VF=window.Vex?.Flow, GREY='#c3bdae';
+const beatLen=t=>{const [n,d]=t.split('/').map(Number);return d===8&&n%3===0?72:d===2?96:48};
+function beamGroups(list,time){const g=[];let pos=0,cur=null,b=-1;const bl=beatLen(time);list.forEach((e,i)=>{const k=Math.floor(pos/bl+1e-6);if(e.n.length&&e.d>=8){if(cur&&b===k)cur.push(i);else{cur=[i];g.push(cur);b=k}}else cur=null;pos+=ticks(e)});return g.filter(x=>x.length>1)}
+function accidentals(list,key,tiedIn){const st={};return list.map((e,i)=>e.n.map(n=>{const c=st[n.p]??keyAlter(key,n.p%7);if(i===0&&tiedIn?.n.some(x=>x.p===n.p&&x.a===n.a))return null;st[n.p]=n.a;return c===n.a?null:n.a}))}
+const ACC={'-2':'bb','-1':'b',0:'n',1:'#',2:'##'}, XACC={'-2':'flat-flat','-1':'flat',0:'natural',1:'sharp',2:'double-sharp'};
+function build(list,s,mt,tiedIn,print){
+  const clef=s==='t'?'treble':'bass', mid=s==='t'?'b/4':'d/3', acc=accidentals(list,mt.key,tiedIn);
+  const mk=(e,i)=>{
+    const rest=!e.n.length, nt=new VF.StaveNote({clef,keys:rest?[e.d===1?(s==='t'?'d/5':'f/3'):mid]:e.n.map(n=>STEPS[n.p%7].toLowerCase()+'/'+Math.floor(n.p/7)),duration:DUR[e.d]+(rest?'r':''),dots:e.o?1:0,auto_stem:!rest,align_center:e.whole});
+    if(e.o)VF.Dot.buildAndAttach([nt],{all:true});
+    if(!rest)acc[i].forEach((a,k)=>a!=null&&nt.addModifier(new VF.Accidental(ACC[a]),k));
+    return nt};
+  const real=list.map(mk), fill=(list.length?filler(Math.round(sum(list)),cap(mt.time)):[{d:1,n:[],whole:true}]).map(mk);
+  if(!print)fill.forEach(n=>n.setStyle({fillStyle:GREY,strokeStyle:GREY}));
+  const beams=beamGroups(list,mt.time).map(g=>new VF.Beam(g.map(i=>real[i]),true)), tups=[];
+  for(let i=0;i<list.length;i++)if(list[i].t){const g=real.slice(i,i+3);if(g.length===3)tups.push(new VF.Tuplet(g,{num_notes:3,notes_occupied:2,bracketed:!beams.some(b=>b.getNotes().includes(g[0])&&b.getNotes().includes(g[2]))}));i+=2}
+  const v=new VF.Voice({num_beats:4,beat_value:4}).setMode(VF.Voice.Mode.SOFT).addTickables([...real,...fill]);
+  return{real,beams,tups,v};
+}
+const wCache=new Map(), sCache=new Map();
+function minWidth(doc,mt,print){
+  const k=JSON.stringify([doc,mt.key,mt.time,print]);let w=wCache.get(k);
+  if(w==null){const a=build(doc.t,'t',mt,null,print),b=build(doc.b,'b',mt,null,print),f=new VF.Formatter();f.joinVoices([a.v]);f.joinVoices([b.v]);w=Math.max(print?120:215,f.preCalculateMinTotalWidth([a.v,b.v])*(print?1.2:1.12)+30);if(wCache.size>3000)wCache.clear();wCache.set(k,w)}
+  return w;
+}
+/* lays out a whole score at W units wide (staff space = 10 units); returns systems with geometry */
+function engrave(mt,order,getM,W,print){
+  const L=20,R=12, key=KEYS[mt.key+7], out=[], lines=[];let line=null;
+  const head0=60+Math.abs(mt.key)*11;
+  order.forEach((m,i)=>{const w=minWidth(getM(m),mt,print);if(!line||line.w+w>W-L-R){line={w:head0+(i?0:32),ms:[]};lines.push(line)}line.ms.push({m,i,w});line.w+=w});
+  lines.forEach((ln,li)=>{
+    const first=li===0, last=li===lines.length-1, head=head0+(first?32:0), prev=order[ln.ms[0].i-1], next=order[ln.ms.at(-1).i+1];
+    const ck=JSON.stringify([W,print,mt.key,mt.time,first&&mt.tempo,last,ln.ms.map(x=>[x.m,x.i,getM(x.m)]),prev&&'tb'.split('').map(s=>getM(prev)[s].at(-1)),next&&'tb'.split('').map(s=>getM(next)[s][0])]);
+    if(!print&&sCache.has(ck)){out.push(sCache.get(ck));return}
+    const all=s=>ln.ms.flatMap(x=>getM(x.m)[s].flatMap(e=>e.n.map(n=>n.p)));
+    const T=all('t'),B=all('b'), top=Math.max(first?66:46,(Math.max(38,...T)-38)*5+30), gap=Math.max(66,(30-Math.min(30,...T))*5+(Math.max(26,...B)-26)*5+36), bot=Math.max(44,(18-Math.min(18,...B))*5+34);
+    const yT=top,yB=top+40+gap,H=yB+40+bot, el=document.createElement('div');el.className='sys';
+    const ctx=new VF.Renderer(el,VF.Renderer.Backends.SVG).resize(W,H).getContext();
+    const sys={el,W,H,yT,yB,ms:[]}, natural=ln.ms.reduce((a,x)=>a+x.w,0), spare=W-L-R-head-natural, stretch=last&&spare>natural*.35?natural:natural+spare;
+    let x=L;const notes={t:[],b:[]};
+    ln.ms.forEach((q,j)=>{
+      const w=q.w/natural*stretch+(j?0:head), st={}, doc=getM(q.m), g={m:q.m,i:q.i,x0:x,x1:x+w};
+      for(const s of'tb'){
+        const S=st[s]=new VF.Stave(x,(s==='t'?yT:yB)-40,w);
+        if(!j)S.addClef(s==='t'?'treble':'bass').addKeySignature(key);
+        if(!q.i)S.addTimeSignature(mt.time);
+        if(!q.i&&s==='t')S.setTempo({duration:'q',dots:0,bpm:mt.tempo},-22);
+        if(q.i===order.length-1)S.setEndBarType(VF.Barline.type.END);
+        S.setContext(ctx);
+      }
+      const nx=Math.max(st.t.getNoteStartX(),st.b.getNoteStartX());st.t.setNoteStartX(nx);st.b.setNoteStartX(nx);st.t.draw();st.b.draw();
+      const link=t=>new VF.StaveConnector(st.t,st.b).setType(t).setContext(ctx).draw();
+      if(!j){link('brace');link('singleLeft')}link(q.i===order.length-1?'boldDoubleRight':'singleRight');
+      if(!j&&q.i){ctx.save();ctx.setFont('Times',11,'');ctx.fillText(String(q.i+1),x,yT-12);ctx.restore()}
+      const pm=order[q.i-1], bt={};
+      for(const s of'tb'){const pe=pm&&getM(pm)[s].at(-1);bt[s]=build(doc[s],s,mt,pe?.tie?pe:null,print)}
+      const f=new VF.Formatter();f.joinVoices([bt.t.v]);f.joinVoices([bt.b.v]);f.format([bt.t.v,bt.b.v],Math.max(40,x+w-nx-24));
+      g.nx=nx;
+      for(const s of'tb'){
+        const o=bt[s];o.v.draw(ctx,st[s]);o.beams.forEach(b=>b.setContext(ctx).draw());o.tups.forEach(t=>t.setContext(ctx).draw());
+        g[s]=o.real.map((n,i)=>({x:doc[s][i].n.length?(n.getNoteHeadBeginX()+n.getNoteHeadEndX())/2:n.getAbsoluteX()+6}));
+        doc[s].forEach((e,i)=>notes[s].push({e,v:o.real[i],m:q.i,i,end:i===doc[s].length-1}));
+      }
+      sys.ms.push(g);x+=w;
+    });
+    for(const s of'tb'){
+      const l=notes[s], tie=(a,b,ea,eb)=>{for(const n of ea.n){const k=eb.n.findIndex(z=>z.p===n.p&&z.a===n.a);if(k<0)continue;const ia=ea.n.indexOf(n);new VF.StaveTie({first_note:a||undefined,last_note:b||undefined,first_indices:[a?ia:k],last_indices:[b?k:ia]}).setContext(ctx).draw()}};
+      l.forEach((c,i)=>{if(!c.e.tie)return;const nx=l[i+1];if(nx&&(nx.m===c.m||nx.m===c.m+1&&nx.i===0))tie(c.v,nx.v,c.e,nx.e);else if(!nx&&next&&c.m===ln.ms.at(-1).i){const e=getM(next)[s][0];if(e)tie(c.v,null,c.e,e)}});
+      const pe=prev&&getM(prev)[s].at(-1);if(pe?.tie&&l[0]?.m===ln.ms[0].i)tie(null,l[0].v,pe,l[0].e);
+    }
+    if(!print){if(sCache.size>300)sCache.clear();sCache.set(ck,sys)}
+    out.push(sys);
+  });
+  return out;
+}
+
+/* ---------- screen ---------- */
+let systems=[], scale=1.5;
+function draw(){
+  $('name').textContent=$('pt').textContent=meta.title||'Untitled';$('comp').textContent=meta.comp;
+  const cw=$('paper').clientWidth;if(!VF||!cw)return;
+  const W=Math.max(330,Math.round(cw/zoom));scale=cw/W;
+  systems=engrave(meta,meta.order,get,W,false);
+  systems.forEach(s=>{const g=s.el.firstChild;g.style.width=cw+'px';g.style.height=s.H*scale+'px';s.el.querySelectorAll('.mark').forEach(m=>m.remove())});
+  const box=$('systems'), want=systems.map(s=>s.el);
+  want.forEach((e,i)=>{if(box.children[i]!==e)box.insertBefore(e,box.children[i]||null)});
+  while(box.children.length>want.length)box.lastChild.remove();
+  if(sel){const e=get(sel.m)[sel.s][sel.i];if(!e?.n.some(n=>n.p===sel.p))sel=null}
+  markSel();paintTools();
+}
+const yOf=(sys,s,p)=>(s==='t'?sys.yT:sys.yB)+40-(p-BOT[s])*5;
+function mark(sys,x,y,w,h,c){const d=document.createElement('div');d.className='mark '+c;Object.assign(d.style,{left:x*scale+'px',top:y*scale+'px',width:w*scale+'px',height:h*scale+'px'});sys.el.append(d);return d}
+const findM=m=>{for(const sys of systems)for(const g of sys.ms)if(g.m===m)return{sys,g}};
+function markSel(p=sel?.p){document.querySelectorAll('.pick').forEach(e=>e.remove());if(!sel)return;const f=findM(sel.m), n=f?.g[sel.s][sel.i];if(n)mark(f.sys,n.x-9,yOf(f.sys,sel.s,p)-7,18,14,'pick')}
+function flash(m,scroll){const f=findM(m);if(!f)return;const d=mark(f.sys,f.g.x0,f.sys.yT-10,f.g.x1-f.g.x0,f.sys.yB-f.sys.yT+60,'flash');setTimeout(()=>d.remove(),1500);if(scroll){const r=f.sys.el.getBoundingClientRect(),v=$('scroll').getBoundingClientRect();if(r.top<v.top||r.bottom>v.bottom)f.sys.el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}}
+function locate(cx,cy){
+  let best,bd=1e9;for(const s of systems){const r=s.el.getBoundingClientRect(),d=cy<r.top?r.top-cy:cy>r.bottom?cy-r.bottom:0;if(d<bd){bd=d;best=s;best.r=r}}
+  if(!best||bd>30)return null;
+  const x=(cx-best.r.left)/scale,y=(cy-best.r.top)/scale, g=best.ms.find(g=>x<g.x1)||best.ms.at(-1);
+  if(x>best.ms.at(-1).x1+15)return null;
+  const s=y<(best.yT+40+best.yB)/2?'t':'b', p=BOT[s]+Math.round(((s==='t'?best.yT:best.yB)+40-y)/5);
+  return{sys:best,x,y,g,s,p:Math.max(4,Math.min(63,p)),m:g.m};
+}
+function headAt(cx,cy){const l=locate(cx,cy);if(!l)return null;const list=get(l.m)[l.s];for(let i=0;i<list.length;i++)if(Math.abs(l.g[l.s][i]?.x-l.x)<9)for(const n of list[i].n)if(Math.abs(yOf(l.sys,l.s,n.p)-l.y)<=(sel?.i===i&&sel.m===l.m&&sel.p===n.p?7:3.2))return{m:l.m,s:l.s,i,p:n.p};return null}
+function writeAt(cx,cy,d,o){
+  const l=locate(cx,cy);if(!l)return null;
+  const xs=l.g[l.s], list=get(l.m)[l.s];let i=-1,bd=9.5;
+  xs.forEach((n,k)=>{const q=Math.abs(n.x-l.x);if(q<bd){bd=q;i=k}});
+  let hit=i>=0;
+  if(!hit){i=xs.filter(n=>n.x<l.x).length;if(i&&list[i]?.t&&list[i-1].t===list[i].t){hit=true;if(l.x-xs[i-1].x<xs[i].x-l.x)i--}}
+  return place(l.m,l.s,i,hit,l.p,d,o);
+}
+
+/* ---------- reading handwriting: strokes -> note ---------- */
+function read(strokes,S){
+  const st=strokes.map(s=>{const p=s.map(([x,y])=>[x/S,y/S]);return{p,...ext(p)}}), pts=st.flatMap(s=>s.p), B=ext(pts);
+  if(st.length===1&&B.w>2.2){let rev=0,dir=0,edge=pts[0][0];for(const [x] of pts){const dx=x-edge;if(!dir){if(Math.abs(dx)>1){dir=Math.sign(dx);edge=x}}else if(dx*dir>0)edge=x;else if(Math.abs(dx)>1.1){rev++;dir=-dir;edge=x}}if(rev>=3)return{k:'erase',...B}}
+  let dot=0,body=st;
+  if(st.length>1){body=st.filter(s=>{const o=st.filter(z=>z!==s),big=ext(o.flatMap(z=>z.p));const tiny=s.D<.4&&big.D>.7&&s.x0>big.x1-.3;if(tiny)dot=1;return!tiny})}
+  const P=body.flatMap(s=>s.p), b=ext(P);
+  const oval=(w,h)=>Math.PI*(w+h)/2;
+  if(b.h<2.4){
+    if(b.w>3)return null;
+    const len=body.reduce((a,s)=>a+s.len,0), a=body[0].p[0], z=body.at(-1).p.at(-1);
+    const open=b.D>.75&&len>2*b.D&&len/oval(b.w,b.h)<1.5&&Math.hypot(a[0]-z[0],a[1]-z[1])<.55*b.D;
+    return{k:'head',x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2,d:open?1:null,o:dot};
+  }
+  const ZONE=1.5, inkIn=(lo,hi)=>{let n=0;for(const s of body)for(let i=1;i<s.p.length;i++){const m=(s.p[i][1]+s.p[i-1][1])/2;if(m>=lo&&m<=hi)n+=Math.hypot(s.p[i][0]-s.p[i-1][0],s.p[i][1]-s.p[i-1][1])}return n};
+  const up=inkIn(b.y0,b.y0+ZONE)-ZONE, dn=inkIn(b.y1-ZONE,b.y1)-ZONE, extra=Math.max(up,dn);
+  if(extra<.6)return b.w<Math.max(.8,.35*b.h)?{k:'stem',x:(b.x0+b.x1)/2,y0:b.y0,y1:b.y1}:null;
+  if(b.w>4.5||b.h>9)return null;
+  const low=dn>=up, main=body.reduce((a,s)=>s.h>a.h?s:a);
+  const midY=main.p.filter(q=>q[1]>b.y0+b.h*.35&&q[1]<b.y1-b.h*.35).map(q=>q[0]).sort((x,y)=>x-y), sx=midY.length?midY[midY.length>>1]:(b.x0+b.x1)/2;
+  const inHead=q=>low?q[1]>b.y1-ZONE:q[1]<b.y0+ZONE, far=q=>low?q[1]<b.y0+b.h*.6:q[1]>b.y1-b.h*.6;
+  let hp=P.filter(q=>inHead(q)&&Math.abs(q[0]-sx)>.25);if(hp.length<3)hp=P.filter(inHead);
+  const h=ext(hp), hx0=Math.min(h.x0,Math.max(sx,h.x0)), hw=Math.max(h.x1,Math.min(sx,h.x1+.3))-hx0, ratio=extra/oval(Math.max(hw,.4),Math.max(h.h,.4));
+  const open=ratio>.72&&ratio<1.5&&h.h>.4;
+  let flags=body.filter(s=>s!==main&&s.p.filter(far).length>s.p.length*.7&&s.x1-sx>.4&&s.w>.3).length;
+  if(main.p.filter(far).some(q=>q[0]-sx>.55))flags++;
+  return{k:'head',x:(h.x0+h.x1)/2,y:(h.y0+h.y1)/2,d:flags?Math.min(32,4*2**flags):open?2:4,o:dot};
+}
+function ext(p){let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,len=0;p.forEach((q,i)=>{x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);if(i)len+=Math.hypot(q[0]-p[i-1][0],q[1]-p[i-1][1])});return{x0,x1,y0,y1,w:x1-x0,h:y1-y0,D:Math.hypot(x1-x0,y1-y0),len}}
+
+/* ---------- pen, mouse and finger ---------- */
+const cv=$('ink'), cx=cv.getContext('2d');let group=[], timer=0, cur=null, last=null, penAt=0;
+function sizeInk(){const r=devicePixelRatio||1;cv.width=innerWidth*r;cv.height=innerHeight*r;cv.style.width=innerWidth+'px';cv.style.height=innerHeight+'px';cx.scale(r,r);paintInk()}
+function paintInk(){cx.clearRect(0,0,innerWidth,innerHeight);cx.strokeStyle='#1b2f8a';cx.lineWidth=2.4;cx.lineCap=cx.lineJoin='round';for(const s of [...group,...(cur?.pts?[cur.pts]:[])]){cx.beginPath();s.forEach((p,i)=>i?cx.lineTo(...p):cx.moveTo(...p));if(s.length===1)cx.lineTo(s[0][0]+.1,s[0][1]);cx.stroke()}}
+function finish(){
+  clearTimeout(timer);const g=group;group=[];paintInk();if(!g.length)return;
+  const S=10*scale, r=read(g,S);
+  if(!r)return toast("I couldn't read that one. Try an oval with a stem, or just tap.");
+  if(r.k==='erase')return eraseBox(r.x0*S,r.y0*S,r.x1*S,r.y1*S);
+  if(r.k==='stem'){ // a stem added to a note already on the page
+    for(const y of[r.y1,r.y0])for(const dx of[-.6,0,.6]){const l=locate((r.x+dx)*S,y*S);if(!l)continue;const i=l.g[l.s].findIndex(n=>Math.abs(n.x-(l.x))<9), e=get(l.m)[l.s][i];if(e?.n.length&&!e.t){if(e.d===1)change(l.m,l.s,i,{d:2});return}}
+    return toast('Barlines and stems are added for you.');
+  }
+  if(r.k==='head'&&r.d==null&&!r.o&&last&&Date.now()-last.when<2500&&ext(g[0].map(([x,y])=>[x/S,y/S])).D<.4){ // a dot just after the note
+    const f=findM(last.m), n=f?.g[last.s][last.i], l=locate(r.x*S,r.y*S), e=get(last.m)[last.s][last.i];
+    if(n&&l&&e?.n.length&&!e.o&&last.drawn&&l.m===last.m&&l.s===last.s&&l.x-n.x>9.4&&l.x-n.x<20&&Math.abs(l.y-yOf(f.sys,last.s,last.p))<7){change(last.m,last.s,last.i,{o:1});last=null;return}
+  }
+  const res=writeAt(r.x*S,r.y*S,r.d,r.o);last=res&&{...res,when:Date.now(),drawn:r.d!=null};
+}
+function eraseBox(x0,y0,x1,y1){
+  const hits=[];for(const sys of systems){const r=sys.el.getBoundingClientRect();for(const g of sys.ms)for(const s of'tb')get(g.m)[s].forEach((e,i)=>{const x=r.left+g[s][i].x*scale;if(x<x0-6*scale||x>x1+6*scale)return;const ys=e.n.length?e.n.map(n=>[n.p,yOf(sys,s,n.p)]):[[null,(s==='t'?sys.yT:sys.yB)+20]];const inn=ys.filter(([,y])=>{const Y=r.top+y*scale,t=e.n.length?6:14*scale;return Y>y0-t&&Y<y1+t});
+    if(inn.length===ys.length)hits.push({m:g.m,s,i});else inn.forEach(([p])=>hits.push({m:g.m,s,i,p}))})}
+  if(hits.length)removeNotes(hits);
+}
+function change(m,s,i,patch){
+  const list=get(m)[s], e={...list[i],...patch};if(e.o===0||e.d===32)delete e.o;
+  if(e.t&&(patch.d||patch.o!=null))return toast('Notes in a triplet share one length. Turn the triplet off first.');
+  const l=patch.d||patch.o!=null?put(list,i,e,true,cap(meta.time)):list.map((x,j)=>j===i?e:x);
+  if(!l)return toast('There isn’t room in this measure for that length.');setStaff(m,s,l);
+}
+const paper=$('paper');
+const isPen=e=>e.pointerType!=='touch'||finger;
+paper.addEventListener('touchstart',e=>{const t=e.changedTouches[0];if(t.touchType==='stylus'||finger&&e.touches.length===1)e.preventDefault()},{passive:false});
+paper.addEventListener('touchmove',e=>{if(cur&&cur.pen&&e.cancelable)e.preventDefault()},{passive:false});
+paper.addEventListener('contextmenu',e=>e.preventDefault());
+paper.addEventListener('pointerdown',e=>{
+  if(e.button>0||cur)return;
+  if(e.target.closest('h1,#comp'))return;
+  if(e.pointerType==='pen'){penAt=Date.now();if(!penSeen){penSeen=true;LS.set('pen',true)}}
+  const pen=isPen(e);if(!pen&&Date.now()-penAt<700)return;
+  const p=[e.clientX,e.clientY];
+  cur={id:e.pointerId,pen,p0:p,pts:pen?[p]:null};
+  if(!pen)return;
+  try{paper.setPointerCapture(e.pointerId)}catch{}
+  clearTimeout(timer);
+  if(group.length){const b=ext(group.flat()),S=10*scale,m=1.7*S;if(p[0]<b.x0-m||p[0]>b.x1+m||p[1]<b.y0-3.6*S||p[1]>b.y1+3.6*S)finish()}
+  if(!group.length){const h=headAt(...p);cur.head=h;if(h&&sel&&h.m===sel.m&&h.s===sel.s&&h.i===sel.i&&h.p===sel.p&&!tool.erase){cur.drag=h;cur.pts=null}}
+  if(tool.erase){eraseBox(p[0]-6,p[1]-6,p[0]+6,p[1]+6);cur.pts=null;cur.wipe=true}
+  paintInk();
+});
+paper.addEventListener('pointermove',e=>{
+  if(!cur||e.pointerId!==cur.id)return;
+  if(e.pointerType==='pen')penAt=Date.now();
+  if(cur.wipe)return eraseBox(e.clientX-6,e.clientY-6,e.clientX+6,e.clientY+6);
+  if(cur.drag){cur.np=Math.max(4,Math.min(63,cur.drag.p-Math.round((e.clientY-cur.p0[1])/(5*scale))));return markSel(cur.np)}
+  if(!cur.pts){if(Math.hypot(e.clientX-cur.p0[0],e.clientY-cur.p0[1])>9)cur.moved=true;return}
+  const l=e.getCoalescedEvents?.();for(const q of l?.length?l:[e])cur.pts.push([q.clientX,q.clientY]);paintInk();
+});
+function lift(e){
+  if(!cur||e.pointerId!==cur.id)return;const c=cur;cur=null;
+  if(e.type==='pointercancel'){paintInk();if(c.drag)markSel();if(group.length)timer=setTimeout(finish,550);return}
+  if(c.wipe)return;
+  if(c.drag){if(c.np!=null&&c.np!==c.drag.p)moveNote(c.drag,c.np);else markSel();return}
+  if(!c.pen){ // finger tap
+    if(c.moved)return;const h=headAt(...c.p0);if(tool.erase)return eraseBox(c.p0[0]-9,c.p0[1]-9,c.p0[0]+9,c.p0[1]+9);
+    if(h)return pick(h);if(sel)return pick(null);if(!penSeen)writeAt(...c.p0);return;
+  }
+  const small=ext(c.pts).D<.4*10*scale;
+  if(small&&!group.length&&c.head)return paintInk(),pick(c.head);
+  if(sel){sel=null;markSel();paintTools()}
+  group.push(c.pts);
+  if(small&&group.length===1)finish();else timer=setTimeout(finish,ext(c.pts).w>2.2*10*scale&&group.length===1?120:600);
+}
+paper.addEventListener('pointerup',lift);paper.addEventListener('pointercancel',lift);
+$('scroll').addEventListener('scroll',()=>{if(group.length&&!cur)finish()});
+function pick(h){sel=h;if(h)at=meta.order.indexOf(h.m);markSel();paintTools()}
+function moveNote(h,p){
+  const list=get(h.m)[h.s], e=list[h.i], n={p,a:alterAt(list,h.i,p,meta.key)};
+  sel={...h,p};setStaff(h.m,h.s,list.map((x,j)=>j===h.i?{...e,n:e.n.filter(z=>z.p!==h.p&&z.p!==p).concat(n).sort((a,b)=>a.p-b.p)}:x));
+}
+
+/* ---------- toolbar ---------- */
+const icon=d=>`<svg viewBox="0 0 22 34" aria-hidden="true"><ellipse cx="8" cy="27" rx="5.6" ry="3.9" transform="rotate(-20 8 27)" fill="${d<4?'none':'currentColor'}" stroke="currentColor" stroke-width="2"/>${d>1?'<path d="M13.4 25V3" stroke="currentColor" stroke-width="1.8"/>':''}${[8,16,32].filter(x=>d>=x).map((x,i)=>`<path d="M13.4 ${3+i*5}c0 4 6 5 5 11-1-4-3-5-5-5z" fill="currentColor"/>`).join('')}</svg>`;
+$('tools').innerHTML=[1,2,4,8,16,32].map(d=>`<button data-d="${d}" aria-label="${NAMES[d]}" title="${NAMES[d]}">${icon(d)}</button>`).join('')+
+ `<button data-t="dot">Dot</button><button data-t="rest">Rest</button><i></i><button class="acc" data-a="-1" aria-label="Flat">♭</button><button class="acc" data-a="0" aria-label="Natural">♮</button><button class="acc" data-a="1" aria-label="Sharp">♯</button><i></i><button data-t="tie">Tie</button><button data-t="trip">Triplet</button><button data-t="erase">Erase</button><button data-t="del">Delete</button><i></i><button data-t="out" aria-label="Smaller">−</button><button data-t="in" aria-label="Larger">+</button>`;
+const selEv=()=>sel&&get(sel.m)[sel.s][sel.i];
+function paintTools(){
+  const e=selEv(), on=(q,v)=>$('tools').querySelector(q).setAttribute('aria-pressed',!!v), a=e?e.n.find(n=>n.p===sel.p)?.a:tool.acc;
+  for(const d in DUR)on(`[data-d="${d}"]`,!tool.erase&&(e?e.d:tool.d)==d);
+  for(const v of[-1,0,1])on(`[data-a="${v}"]`,a===v);
+  on('[data-t=dot]',e?e.o:tool.o);on('[data-t=rest]',!e&&tool.rest);on('[data-t=tie]',e?.tie);on('[data-t=trip]',e?.t);on('[data-t=erase]',tool.erase);
+  for(const t of['tie','trip','del'])$('tools').querySelector(`[data-t=${t}]`).disabled=!e;
+  $('undo').disabled=!undo.length;$('redo').disabled=!redo.length;
+}
+function triplet(){
+  const {m,s,i}=sel, l=get(m)[s].slice(), e=l[i];
+  if(e.t){const a=l.findIndex(x=>x.t===e.t), g=l.slice(a,a+3), one=g.find(x=>x.n.length)||g[0];l.splice(a,3,ev(e.d/2,0,one.n));sel=null}
+  else{if(e.o||![2,4,8].includes(e.d))return toast('Triplets can replace a half, quarter or eighth note without a dot.');const t=uid(), k=n=>({d:e.d*2,t,n});l.splice(i,1,k(e.n),k([]),k([]));toast('Now write on the two rests to fill the triplet.')}
+  setStaff(m,s,l);
+}
+$('tools').addEventListener('click',x=>{
+  const b=x.target.closest('button');if(!b)return;finish();const e=selEv(), {d,a,t}=b.dataset;
+  if(d){tool.erase=false;tool.d=+d;if(e)change(sel.m,sel.s,sel.i,{d:+d,o:0});else tool.o=0}
+  else if(a!=null){tool.erase=false;const v=+a;if(e)setStaff(sel.m,sel.s,get(sel.m)[sel.s].map((z,j)=>j===sel.i?{...z,n:z.n.map(n=>n.p===sel.p?{p:n.p,a:n.a===v?keyAlter(meta.key,n.p%7):v}:n)}:z));else tool.acc=tool.acc===v?null:v}
+  else if(t==='dot'){if(e)change(sel.m,sel.s,sel.i,{o:e.o?0:1});else tool.o=tool.o?0:1}
+  else if(t==='rest'){tool.rest=!tool.rest;tool.erase=false;pick(null)}
+  else if(t==='erase'){tool.erase=!tool.erase;pick(null)}
+  else if(t==='tie'){
+    if(!e.tie){const l=get(sel.m)[sel.s], nm=meta.order[meta.order.indexOf(sel.m)+1], nx=l[sel.i+1]||(sum(l)>=cap(meta.time)-1&&nm?get(nm)[sel.s][0]:null);if(!nx?.n.some(n=>e.n.some(z=>z.p===n.p&&z.a===n.a)))toast('The tie will show once the next note has the same pitch.')}
+    change(sel.m,sel.s,sel.i,{tie:e.tie?0:1})}
+  else if(t==='trip')triplet();
+  else if(t==='del')removeNotes([{...sel}]);
+  else if(t==='in'||t==='out'){zoom=Math.max(.8,Math.min(2.6,zoom*(t==='in'?1.15:1/1.15)));LS.set('zoom',zoom);draw()}
+  paintTools();
+});
+$('undo').onclick=()=>{finish();step(undo,redo,'b')};$('redo').onclick=()=>step(redo,undo,'a');
+addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]')||/INPUT|SELECT/.test(e.target.tagName))return;const k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();(e.shiftKey?$('redo'):$('undo')).click()}
+  else if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();$('redo').click()}
+  else if(sel&&(k==='delete'||k==='backspace')){e.preventDefault();removeNotes([{...sel}])}
+  else if(sel&&(k==='arrowup'||k==='arrowdown')){e.preventDefault();moveNote(sel,sel.p+(k==='arrowup'?1:-1))}
+  else if(k==='escape')pick(null);
+});
+
+/* ---------- dialogs ---------- */
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('fKey').innerHTML=KEYS.map((k,i)=>`<option value="${i-7}">${pretty(k)} major / ${pretty(MINOR[i])} minor</option>`).join('');
+$('fTime').innerHTML=TIMES.map(t=>`<option>${t}</option>`).join('');
+function settings(){finish();$('fTitle').value=meta.title==='Untitled'?'':meta.title;$('fComp').value=meta.comp;$('fKey').value=meta.key;$('fTime').value=meta.time;$('fTempo').value=meta.tempo;$('dSet').showModal()}
+$('name').onclick=$('pt').onclick=$('comp').onclick=settings;
+$('saveSet').onclick=()=>{
+  const time=$('fTime').value, mt=cleanMeta({...meta,title:$('fTitle').value.trim()||'Untitled',comp:$('fComp').value.trim(),key:+$('fKey').value,tempo:+$('fTempo').value,time});let m={};
+  if(time!==meta.time){const r=rebar(time);if(!r)return toast(`A triplet would cross a barline in ${time}, so nothing was changed.`);mt.order=r.order;m=r.m}
+  sel=null;$('dSet').close();commit({meta:mt,m});
+};
+$('bScores').onclick=()=>{finish();listScores();$('dScores').showModal()};
+function listScores(){
+  const box=$('list');box.textContent='';const ids=Object.keys(scores).sort((a,b)=>scores[b].updated-scores[a].updated);
+  if(!ids.length)box.textContent='Nothing saved yet. Your first note saves the score.';
+  for(const k of ids){const r=document.createElement('div');r.className='item';const o=document.createElement('button'),x=document.createElement('button');o.textContent=scores[k].title+(k===id?' (open)':'');o.onclick=()=>{$('dScores').close();open(k)};x.textContent='Delete';
+    x.onclick=()=>{if(!x.sure){x.sure=1;x.textContent='Delete for good?';return}
+      const s=scores[k];delete scores[k];for(const m of s.order)if(k!==id||M[m])save(`scores/${k}/measures/${m}`,null);save('scores/'+k,null);if(k===id)startNew();listScores()};
+    r.append(o,x);box.append(r)}
+}
+function startNew(){stop?.();stop=null;id=uid();meta=fresh();M={};undo=[];redo=[];sel=null;at=0;listen();draw()}
+$('newScore').onclick=()=>{startNew();apply({meta,m:{}});listen();$('dScores').close();settings()};
+$('bExport').onclick=()=>{finish();$('dExport').showModal()};
+$('bMore').onclick=()=>{finish();at=Math.max(0,Math.min(at,meta.order.length-1));$('mIn').textContent=`Insert a measure before measure ${at+1}`;$('mDel').textContent=`Delete measure ${at+1}`;$('mDel').disabled=meta.order.length<2;labels();$('dMore').showModal()};
+function labels(){$('mFinger').textContent=finger?'Finger writing is on. Switch to finger scrolling':'Write with a finger instead of scrolling';$('mFollow').textContent=follow?'Following changes from other devices. Stop following':'Follow changes from other devices'}
+$('mFinger').onclick=()=>{finger=!finger;LS.set('finger',finger);labels()};$('mFollow').onclick=()=>{follow=!follow;LS.set('follow',follow);labels()};
+$('mIn').onclick=()=>{const o=meta.order.slice();o.splice(at,0,uid());$('dMore').close();commit({meta:{...meta,order:o}})};
+$('mDel').onclick=()=>{const o=meta.order.slice();o.splice(at,1);sel=null;$('dMore').close();commit({meta:{...meta,order:o}});toast('Measure deleted. Undo brings it back.')};
+$('mAdd').onclick=()=>{$('dMore').close();commit({meta:{...meta,order:[...meta.order,uid(),uid(),uid(),uid()]}})};
+$('mHelp').onclick=()=>{$('dMore').close();$('dHelp').showModal()};
+
+/* ---------- linking and backups ---------- */
+function paintLink(){const l=staffStore.link();$('lOn').hidden=!l.code||l.live;$('lOff').hidden=!!l.code;$('lStop').hidden=!l.code;$('lCode').textContent=l.code?l.code.slice(0,5)+' '+l.code.slice(5):'';$('lNote').textContent=l.code?l.note:''}
+addEventListener('staff-link',()=>{paintLink();if(ready&&!pending.size&&scores[id])status(staffStore.label())});
+$('mLink').onclick=()=>{$('dMore').close();paintLink();$('dLink').showModal()};
+$('lHost').onclick=()=>staffStore.host();$('lStop').onclick=()=>staffStore.unlink();
+$('lJoin').onclick=()=>{if(!staffStore.join($('lIn').value))toast('The code has 10 letters and numbers.')};
+$('bBackup').onclick=e=>deliver(e.currentTarget,async()=>({filename:'Staff notebook backup.json',data:staffStore.backup()}));
+$('bRestore').onclick=()=>$('fRestore').click();
+$('fRestore').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const n=await staffStore.restore(await f.text());listScores();toast(n?'Backup restored.':'Everything in that backup is already here.')}catch{toast('That file isn’t a Staff notebook backup.')}};
+
+/* ---------- export ---------- */
+const trimmed=()=>{const o=meta.order.slice();while(o.length>1&&!get(o.at(-1)).t.length&&!get(o.at(-1)).b.length)o.pop();return o};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+function musicXML(){
+  const order=trimmed(), room=cap(meta.time), [bn,bd]=meta.time.split('/');let x=`<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="3.1"><work><work-title>${esc(meta.title)}</work-title></work><identification>${meta.comp?`<creator type="composer">${esc(meta.comp)}</creator>`:''}<encoding><software>Staff notebook</software><supports element="beam" type="yes"/><supports element="accidental" type="yes"/></encoding></identification><part-list><score-part id="P1"><part-name>Piano</part-name></score-part></part-list><part id="P1">`;
+  const tiesTo=(a,b,n)=>a?.tie&&b?.n.some(z=>z.p===n.p&&z.a===n.a), nb=e=>Math.log2(e.d)-2;
+  order.forEach((m,i)=>{
+    x+=`\n<measure number="${i+1}">`;
+    if(!i)x+=`<attributes><divisions>48</divisions><key><fifths>${meta.key}</fifths></key><time><beats>${bn}</beats><beat-type>${bd}</beat-type></time><staves>2</staves><clef number="1"><sign>G</sign><line>2</line></clef><clef number="2"><sign>F</sign><line>4</line></clef></attributes><direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${meta.tempo}</per-minute></metronome></direction-type><staff>1</staff><sound tempo="${meta.tempo}"/></direction>`;
+    'tb'.split('').forEach((s,si)=>{
+      const v=si?5:1, tail=`<staff>${si+1}</staff>`, own=get(m)[s];if(si)x+=`<backup><duration>${room}</duration></backup>`;
+      if(!own.length){x+=`<note><rest measure="yes"/><duration>${room}</duration><voice>${v}</voice>${tail}</note>`;return}
+      const l=[...own,...filler(Math.round(sum(own)),room)], pe=i?get(order[i-1])[s].at(-1):null, ne=order[i+1]?get(order[i+1])[s][0]:null, acc=accidentals(l,meta.key,pe?.tie?pe:null), beam={};
+      for(const g of beamGroups(l,meta.time))g.forEach((k,j)=>{beam[k]='';for(let n=1;n<=nb(l[k]);n++){const a=j>0&&nb(l[g[j-1]])>=n,b=j<g.length-1&&nb(l[g[j+1]])>=n;beam[k]+=`<beam number="${n}">${a&&b?'continue':a?'end':b?'begin':j?'backward hook':'forward hook'}</beam>`}});
+      l.forEach((e,k)=>{
+        const tp=e.t&&(l[k-1]?.t!==e.t?'start':l[k+1]?.t!==e.t?'stop':''), pv=k?l[k-1]:pe, nx=l[k+1]||ne;
+        const body=(n,q)=>{const a=n&&tiesTo(pv,e,n)&&pv.n.some(z=>z.p===n.p&&z.a===n.a), b=n&&tiesTo(e,nx,n), nt=(a?'<tied type="stop"/>':'')+(b?'<tied type="start"/>':'')+(tp&&!q?`<tuplet type="${tp}"/>`:'');
+          return `<note>${q?'<chord/>':''}${n?`<pitch><step>${STEPS[n.p%7]}</step>${n.a?`<alter>${n.a}</alter>`:''}<octave>${Math.floor(n.p/7)}</octave></pitch>`:'<rest/>'}<duration>${Math.round(ticks(e))}</duration>${a?'<tie type="stop"/>':''}${b?'<tie type="start"/>':''}<voice>${v}</voice><type>${TYPE[e.d]}</type>${e.o?'<dot/>':''}${n&&acc[k][q]!=null?`<accidental>${XACC[acc[k][q]]}</accidental>`:''}${e.t?'<time-modification><actual-notes>3</actual-notes><normal-notes>2</normal-notes></time-modification>':''}${tail}${!q&&beam[k]||''}${nt?`<notations>${nt}</notations>`:''}</note>`};
+        x+=e.n.length?e.n.map(body).join(''):body(null,0);
+      });
+    });
+    if(i===order.length-1)x+='<barline location="right"><bar-style>light-heavy</bar-style></barline>';
+    x+='</measure>';
+  });
+  return x+'\n</part></score-partwise>';
+}
+const lib=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(Error('library'));document.head.append(s)});
+async function makePDF(){
+  if(!window.jspdf)await lib('lib/jspdf.js');
+  if(!window.svg2pdf)await lib('lib/svg2pdf.js');
+  const doc=new jspdf.jsPDF({unit:'pt',format:'letter'}), X=40, w=532, W=960, k=w/W;let y=50;
+  const text=(s,size,bold,align)=>{if(!s)return;
+    const c=document.createElement('canvas'),g=c.getContext('2d'),f=`${bold?700:400} ${size*4}px "Old Standard TT",Georgia,serif`;g.font=f;const tw=g.measureText(s).width;c.width=Math.ceil(tw)+8;c.height=size*6;g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.font=f;g.fillStyle='#000';g.textBaseline='middle';g.fillText(s,4,size*3);
+    const r=Math.min(1,w/(c.width/4)),cw=c.width/4*r,ch=c.height/4*r;doc.addImage(c.toDataURL('image/png'),'PNG',align==='r'?X+w-cw:X+(w-cw)/2,y,cw,ch);y+=ch};
+  text(meta.title,24,true);text(meta.comp,12,false,'r');y+=6;
+  const box=document.createElement('div');box.style.cssText='position:absolute;left:-9999px;top:0;width:960px';document.body.append(box);
+  try{for(const s of engrave(meta,trimmed(),get,W,true)){box.append(s.el);if(y+s.H*k>756){doc.addPage();y=40}const g=s.el.firstChild;doc.setFont('times','normal');
+    for(const t of g.querySelectorAll('text')){const b=t.getBBox(),z=b.height*.8*k;doc.setFontSize(z);doc.text(t.textContent,X+ +t.getAttribute('x')*k,y+ +t.getAttribute('y')*k);t.remove()}
+    await doc.svg(g,{x:X,y,width:w,height:s.H*k});y+=s.H*k}}finally{box.remove()}
+  return doc.output('blob');
+}
+const fname=()=>(meta.title.replace(/[\\/:*?"<>|]/g,'').trim()||'Score');
+async function deliver(btn,make){
+  btn.disabled=true;
+  try{const d=await window.staffStore?.use('downloads');if(!d)return toast('Export isn’t available. Reload the page and try again.');
+    const f=await make();await d.save(f);$('dExport').close();toast('Exported '+f.filename)}
+  catch(e){if(e?.code!=='declined')toast(e?.message==='library'?'The PDF tools didn’t load. Check your connection and try again.':'That export didn’t work. Please try again.');console.error(e)}
+  finally{btn.disabled=false}
+}
+$('xPdf').onclick=e=>deliver(e.currentTarget,async()=>({filename:fname()+'.pdf',data:await makePDF()}));
+$('xXml').onclick=e=>deliver(e.currentTarget,async()=>({filename:fname()+'.musicxml',data:musicXML()}));
+
+/* ---------- saving and live sync ---------- */
+let db=null, stop=null, ready=false, busy=false, retry=0;
+const pending=new Map(LS.get('pending',[]));
+const keep=()=>LS.set('pending',[...pending]);
+function status(s){$('status').textContent=s}
+function save(path,data){pending.set(path,data);keep();if(!db){if(ready)status('Saved on this device only');return}flush()}
+async function flush(){
+  if(busy||!db)return;busy=true;
+  while(pending.size){
+    status('Saving…');const [path,data]=pending.entries().next().value;
+    try{data?await db.doc(path).set(data):await db.doc(path).delete();if(pending.get(path)===data)pending.delete(path);keep()}
+    catch(e){busy=false;
+      if(e?.code==='invalid_argument'){status('You can view this score but not change it');return}
+      if(e?.code==='quota_exceeded'){status('Storage is full. Delete a score to keep saving');return}
+      status('Not saved yet. Trying again…');clearTimeout(retry);retry=setTimeout(flush,4000);return}
+  }
+  busy=false;status(staffStore.label());
+}
+addEventListener('online',flush);
+function open(k){stop?.();stop=null;id=k;meta=scores[k];M={};undo=[];redo=[];sel=null;at=0;LS.set('open',k);listen();draw()}
+function listen(){
+  if(!db)return;stop?.();const mine=id;let first=true;
+  for(const [p,d] of pending){const m=p.match(/^scores\/([^/]+)\/measures\/(.+)$/);if(m&&m[1]===id&&d)M[m[2]]=clean(d)}
+  stop=db.collection(`scores/${id}/measures`).onSnapshot(q=>{
+    if(mine!==id)return;const changed=[];
+    for(const c of q.docChanges()){const k=c.doc.id;if(pending.has(`scores/${id}/measures/${k}`))continue;
+      const v=c.type==='removed'?EMPTY:clean(c.doc.data());if(JSON.stringify(v)===JSON.stringify(get(k)))continue;M[k]=v;changed.push(k)}
+    if(!changed.length){first=false;return}
+    draw();if(!first){for(const k of changed)flash(k,follow&&Date.now()-lastLocal>20000&&k===changed.at(-1))}first=false;
+  },()=>status('Live updates stopped. Reload the page to reconnect'));
+}
+async function boot(){
+  if(!VF)status('The notation library didn’t load. Check your connection and reload.');
+  id=uid();draw();
+  db=window.staffStore?await staffStore.use('db'):null;ready=true;
+  if(!db){status('Saved on this device only');
+    for(const [p,d] of pending){const m=p.match(/^scores\/([^/]+)$/);if(m&&d)scores[m[1]]=cleanMeta(d)}
+    const k=Object.keys(scores).sort((a,b)=>scores[b].updated-scores[a].updated)[0];if(k&&!undo.length){id=k;meta=scores[k];for(const [p,d] of pending)if(d&&p.startsWith(`scores/${k}/measures/`))M[p.split('/')[3]]=clean(d);draw()}
+    return}
+  let first=true;const slow=setTimeout(()=>status('Can’t reach your saved scores yet. You can still write.'),10000);
+  db.collection('scores').onSnapshot(q=>{
+    const was=scores;scores={};for(const d of q.docs)scores[d.id]=cleanMeta(d.data());
+    for(const [p,d] of pending){const m=p.match(/^scores\/([^/]+)$/);if(m){if(d)scores[m[1]]=cleanMeta(d);else delete scores[m[1]]}}
+    if(!q.metadata.fromCache){clearTimeout(slow);if(!pending.size)status(q.docs.length?staffStore.label():'Tap a line or space to write your first note')}
+    const newest=Object.keys(scores).sort((a,b)=>scores[b].updated-scores[a].updated)[0];
+    if(first){
+      if(q.metadata.fromCache&&!newest)return;
+      first=false;if(undo.length){listen();return}
+      if(newest)open(newest);else{listen();if(!LS.get('seen')){LS.set('seen',1);$('dHelp').showModal()}}
+      return}
+    if(scores[id]){if(!pending.has('scores/'+id)&&JSON.stringify({...scores[id],updated:0})!==JSON.stringify({...meta,updated:0})){meta=scores[id];draw()}else if(!pending.has('scores/'+id))meta=scores[id]}
+    else if(was[id]&&!pending.has('scores/'+id)){newest?open(newest):startNew();toast('That score was deleted on another device.')}
+    if(newest&&!scores[id]&&!undo.length){open(newest);return}
+    if(newest&&newest!==id&&follow&&!undo.length&&Date.now()-lastLocal>20000&&!document.querySelector('dialog[open]')&&scores[newest].updated>(was[newest]?.updated||0))open(newest);
+    if($('dScores').open&&!$('list').querySelector('button:focus'))listScores();
+  },()=>{clearTimeout(slow);status('Can’t reach your saved scores. Reload to try again')});
+  flush();
+}
+const ro=new ResizeObserver(()=>{sizeInk();draw()});ro.observe($('scroll'));
+sizeInk();boot().catch(e=>{console.error(e);status('Something went wrong while loading. Reload to try again')});
+}
+</script>
+</body>
+</html>
